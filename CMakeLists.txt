@@ -32,6 +32,7 @@ if (VHARNESS_INCLUDE_ONLY)
   add_library(${PROJECT_NAME} INTERFACE)
 else()
   add_library(${PROJECT_NAME} STATIC)
+  set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
   target_compile_options(${PROJECT_NAME} PRIVATE -Werror -Wall -Wextra)
 endif()
 
