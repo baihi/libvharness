@@ -3,56 +3,80 @@
 
 #include "vharness.h"
 
-volatile char input_buf[VHARNESS_MAX_INPUT_SIZE];
-
 // placeholder, resolved during final linking
-void weak vharness_platform_init(volatile char* input, size_t max_len) {
-    UNUSED(input);
+void weak vharness_platform_init(volatile char* input_buf, size_t max_len) {
+    UNUSED(input_buf);
     UNUSED(max_len);
 }
 
-struct vharness_input vharness_init(void) {
-  vharness_platform_init(input_buf, VHARNESS_MAX_INPUT_SIZE);
+struct vharness vharness_init(volatile char* input_buf, const size_t max_len) {
+  vharness_platform_init(input_buf, max_len);
 
-  return (struct vharness_input) { .input = input_buf,
+  memset((void*) input_buf, 0, max_len);
+
+  return (struct vharness) {
+      .input = input_buf,
       .input_size = 0,
-      .input_max_size = VHARNESS_MAX_INPUT_SIZE,
+      .input_max_size = max_len,
       .pos = 0,
+      .starving = false,
   };
 }
 
-void vharness_reset(struct vharness_input *vinput, size_t input_size) {
-  vinput->pos = 0;
-  vinput->input_size = input_size;
+void vharness_start(struct vharness* vh)
+{
+    vh->pos = 0;
+    vh->starving = false;
+    vh->input_size = vharness_api_start_phys(vh->input, vh->input_max_size);
 }
 
-size_t vharness_remaining_size(struct vharness_input *vinput) {
-  return vinput->input_size - vinput->pos;
+void vharness_end(enum vharness_exitcode err)
+{
+    vharness_api_end(err);
 }
 
-bool vharness_get_buf(struct vharness_input *vinput, void *buf,
+size_t vharness_remaining_size(struct vharness *vh) {
+  return vh->input_size - vh->pos;
+}
+
+bool vharness_get_buf(struct vharness *vh, void *buf,
                       size_t buf_len) {
-  if (vharness_remaining_size(vinput) < buf_len) {
+  if (vharness_remaining_size(vh) < buf_len) {
+    vh->starving = true;
     return false;
   }
 
-  memcpy(buf, (const char *)vinput->input + vinput->pos, buf_len);
-  vinput->pos += buf_len;
+  memcpy(buf, (const char *)vh->input + vh->pos, buf_len);
+  vh->pos += buf_len;
 
   return true;
 }
 
-bool vharness_get_u64(struct vharness_input *vinput, uint64_t *val) {
-  return vharness_get_buf(vinput, val, sizeof(val));
+char* vharness_get_buf_inplace(struct vharness *vh, size_t buf_len) {
+  if (vharness_remaining_size(vh) < buf_len) {
+    vh->starving = true;
+    return NULL;
+  }
+
+  return (char*) (vh->input + vh->pos);
 }
 
-bool vharness_get_u32(struct vharness_input *vinput, uint32_t *val) {
-  return vharness_get_buf(vinput, val, sizeof(val));
-}
+VHARNESS_GET(bool, bool);
 
-bool vharness_get_int(struct vharness_input *vinput, int *val) {
-  return vharness_get_buf(vinput, val, sizeof(val));
-}
+VHARNESS_GET(uint8_t, u8);
+VHARNESS_GET(int8_t, i8);
+
+VHARNESS_GET(uint16_t, u16);
+VHARNESS_GET(int16_t, i16);
+
+VHARNESS_GET(uint32_t, u32);
+VHARNESS_GET(int32_t, i32);
+
+VHARNESS_GET(int, int);
+VHARNESS_GET(unsigned int, uint);
+
+VHARNESS_GET(short, short);
+VHARNESS_GET(unsigned short, ushort);
 
 void fmtarg vharness_printf(const char *fmt, ...)
 {
