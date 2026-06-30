@@ -59,8 +59,19 @@ if (VHARNESS_FEMTOLIBC STREQUAL "ON")
     message(STATUS "Using femtolibc as the libc.")
     add_compile_options(-nostdlib -nostartfiles -static)
     # FILE(GLOB FEMTOLIBC_C_SRCS src/femtolibc/*.c)
-    FILE(GLOB FEMTOLIBC_C_SRCS src/femtolibc/stdio.c src/femtolibc/string.c)
+    set(FEMTOLIBC_C_SRCS
+        src/femtolibc/printf.c
+        src/femtolibc/string.c
+    )
     set(INCLUDE_DIRS ${INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/include/femtolibc)
+
+    set(VHARNESS_PRINTF_DEFS
+        PRINTF_ALIAS_STANDARD_FUNCTION_NAMES_HARD=1
+        PRINTF_SUPPORT_DECIMAL_SPECIFIERS=0
+        PRINTF_SUPPORT_EXPONENTIAL_SPECIFIERS=0
+        PRINTF_SUPPORT_LONG_LONG=0
+    )
+
 elseif (VHARNESS_FEMTOLIBC STREQUAL "OFF")
     set(FEMTOLIBC_C_SRCS)
     message(STATUS "Using compiler default libc.")
@@ -109,6 +120,14 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 )
 endif()
 
+if (DEFINED VHARNESS_PRINTF_DEFS)
+  if (VHARNESS_INCLUDE_ONLY)
+    target_compile_definitions(${PROJECT_NAME} INTERFACE ${VHARNESS_PRINTF_DEFS})
+  else()
+    target_compile_definitions(${PROJECT_NAME} PUBLIC ${VHARNESS_PRINTF_DEFS})
+  endif()
+endif()
+
 set_target_properties(${PROJECT_NAME}
   PROPERTIES
   PUBLIC_HEADER "${H_SRCS}"
@@ -143,11 +162,11 @@ if (NOT ${VHARNESS_API} STREQUAL "nyx")
   if (NOT IS_DIRECTORY "${INCLUDE_PLATFORM_DIR}")
     message(FATAL_ERROR "The platform \"${VHARNESS_PLATFORM}\" include dir does not exist.")
   endif()
-  
+
   if (NOT IS_DIRECTORY "${INCLUDE_ARCH_DIR}")
     message(FATAL_ERROR "The arch \"${VHARNESS_ARCH}\" include dir does not exist.")
   endif()
-  
+
   if (NOT IS_DIRECTORY "${INCLUDE_COMPILER_DIR}")
     message(FATAL_ERROR "The compiler \"${VHARNESS_COMPILER}\" include dir does not exist.")
   endif()

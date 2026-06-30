@@ -6,7 +6,7 @@ Two APIs are supported: LibAFL QEMU (lqemu) and Nyx.
 
 ## Build
 
-The usual stuff for cmake project:
+The usual stuff for cmake projects:
 
 ```bash
 mkdir build
@@ -15,6 +15,12 @@ cmake ..
 make -j
 cmake --install . --prefix <install_path>
 ```
+
+## Toolchain
+
+The library uses the cmake's toolchain files to determine the target options.
+Samples are available in `toolchains`.
+It is possible to use them as base to create your own custom toolchain file.
 
 ## Configuration
 
@@ -27,12 +33,13 @@ You may also have to configure the right compiler toolchain, using the usual cma
 
 ## Usage
 
-Once the build is done, `<install_path>` will contain 2 directories: `include` and `lib`.
+Once the build is done, `<install_path>` will contain 3 directories: `include`, `lib` and `src`.
 
 - `lib`: contains the static library to link with. Should be linked with your harness.
 - `include`: the include files to use. there are 2 files that should be interesting to include:
     - `lqemu.h` if using the LibAFL QEMU API.
     - `nyx.h` if using the Nyx API.
+- `src`: the source files used to compile the library. It only contains the source files used according to the cmake options, not the whole tree.
 
 # femtolibc
 

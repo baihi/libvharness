@@ -7,4 +7,6 @@ typedef __SIZE_TYPE__ size_t;
 typedef unsigned int size_t;
 #endif
 
+#define NULL  ((void *) 0)
+
 #endif
